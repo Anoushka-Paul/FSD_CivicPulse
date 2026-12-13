@@ -18,7 +18,7 @@ CivicPulse is a Phase 1 hackathon MVP for crowd-sourced civic infrastructure rep
 
 ### 1. Prerequisites
 
-Install Node.js 18+, npm, and create free MongoDB Atlas and Cloudinary accounts.
+Install Node.js 18+ and npm, then create MongoDB Atlas and Cloudinary accounts. MongoDB is required to start the API; Cloudinary is required to submit reports with photos.
 
 ### 2. MongoDB Atlas
 
@@ -35,12 +35,14 @@ Install Node.js 18+, npm, and create free MongoDB Atlas and Cloudinary accounts.
 
 ### 4. Environment Files
 
-Copy the examples:
+Create local environment files by copying the examples from the project root:
 
 ```bash
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
+
+In PowerShell, use `Copy-Item server/.env.example server/.env` and `Copy-Item client/.env.example client/.env`. Keep the `.env` files local; they are ignored by Git.
 
 Fill in `server/.env`:
 
@@ -110,3 +112,5 @@ CivicPulse has no real authentication in Phase 1. Duplicate vote prevention uses
 The `/admin` route uses `VITE_ADMIN_PASSCODE` and `sessionStorage` as a demo speed bump only. It is not security. Real authentication and authorization belong in Phase 2.
 
 Admin Dashboard Password : civicpulse2026
+
+The demo passcode can be changed with `VITE_ADMIN_PASSCODE` in `client/.env`. Restart the Vite server after changing environment values.
