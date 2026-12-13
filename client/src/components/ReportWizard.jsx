@@ -17,11 +17,22 @@ async function compressImage(file) {
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    bitmap.close();
+    throw new Error('This browser could not prepare the selected photo.');
+  }
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' })),
+      (blob) => {
+        if (!blob) {
+          reject(new Error('This photo could not be processed. Try another image.'));
+          return;
+        }
+        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
+      },
       'image/jpeg',
       0.82
     );
@@ -32,6 +43,7 @@ export default function ReportWizard({ modal = false }) {
   const navigate = useNavigate();
   const { push } = useToast();
   const closeButtonRef = useRef(null);
+  const fileInputRef = useRef(null);
   const [step, setStep] = useState(0);
   const [position, setPosition] = useState(null);
   const [address, setAddress] = useState('');
@@ -51,6 +63,10 @@ export default function ReportWizard({ modal = false }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [modal, navigate]);
 
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
+
   const errors = useMemo(
     () => [
       !position ? 'Choose a map pin or use your current location.' : '',
@@ -69,10 +85,14 @@ export default function ReportWizard({ modal = false }) {
       push('Please choose an image file.', 'error');
       return;
     }
-    const compressed = await compressImage(file);
-    setPhoto(compressed);
-    setPreview(URL.createObjectURL(compressed));
-    push('Photo compressed and ready.', 'success');
+    try {
+      const compressed = await compressImage(file);
+      setPhoto(compressed);
+      setPreview(URL.createObjectURL(compressed));
+      push('Photo compressed and ready.', 'success');
+    } catch (error) {
+      push(error.message || 'Could not prepare this photo. Try another image.', 'error');
+    }
   };
 
   const submit = async () => {
@@ -161,9 +181,9 @@ export default function ReportWizard({ modal = false }) {
                     <p className="mt-1 text-sm text-slate-600">Mobile camera capture is supported.</p>
                   </>
                 )}
-                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => choosePhoto(event.target.files[0])} />
+                <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => choosePhoto(event.target.files[0])} />
               </label>
-              <button type="button" onClick={() => document.querySelector('input[type=file]')?.click()} className="focus-ring inline-flex items-center gap-2 rounded-full bg-teal-civic px-4 py-2 font-black text-white">
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="focus-ring inline-flex items-center gap-2 rounded-full bg-teal-civic px-4 py-2 font-black text-white">
                 <Camera className="h-4 w-4" />
                 Choose Another Photo
               </button>
