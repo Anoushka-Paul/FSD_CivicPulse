@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getIssues } from '../lib/api';
 import { useSocket } from './useSocket';
 
@@ -6,16 +6,19 @@ export function useIssues(filters) {
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError('');
     try {
-      setIssues(await getIssues(filters));
+      const result = await getIssues(filters);
+      if (requestId === latestRequest.current) setIssues(result);
     } catch (err) {
-      setError(err.message);
+      if (requestId === latestRequest.current) setError(err.message);
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   }, [filters.category, filters.status, filters.sort]);
 
