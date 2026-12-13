@@ -14,7 +14,9 @@ export const upload = multer({
   },
   fileFilter(_req, file, cb) {
     if (!file.mimetype.startsWith('image/')) {
-      cb(new Error('Only image uploads are allowed.'));
+      const error = new Error('Only image uploads are allowed.');
+      error.status = 400;
+      cb(error);
       return;
     }
     cb(null, true);

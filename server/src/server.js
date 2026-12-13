@@ -31,9 +31,11 @@ app.use('/api/issues', issuesRouter);
 app.use('/api/stats', statsRouter);
 
 app.use((error, _req, res, _next) => {
-  const status = error.status || 500;
-  const message = error.message || 'Something went wrong.';
-  console.error(error);
+  const status = error.status || (error.name === 'MulterError' ? (error.code === 'LIMIT_FILE_SIZE' ? 413 : 400) : 500);
+  const message = error.code === 'LIMIT_FILE_SIZE'
+    ? 'Photo must be 8 MB or smaller.'
+    : error.message || 'Something went wrong.';
+  if (status >= 500) console.error(error);
   res.status(status).json({ message });
 });
 
