@@ -25,6 +25,8 @@ export default function IssueDetail() {
   useEffect(() => {
     let ignore = false;
     setLoading(true);
+    setError('');
+    setVoted(localStorage.getItem(votedKey(id)) === '1');
     getIssue(id)
       .then((data) => {
         if (!ignore) setIssue(data);
@@ -71,8 +73,13 @@ export default function IssueDetail() {
   };
 
   const copyLink = async () => {
-    await navigator.clipboard.writeText(window.location.href);
-    push('Share link copied.', 'success');
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable.');
+      await navigator.clipboard.writeText(window.location.href);
+      push('Share link copied.', 'success');
+    } catch {
+      push('Could not copy the link. You can copy it from the address bar.', 'error');
+    }
   };
 
   if (loading) {
