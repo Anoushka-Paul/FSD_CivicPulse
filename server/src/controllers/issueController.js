@@ -16,8 +16,17 @@ function serialize(issue) {
 function parseBbox(bbox) {
   if (!bbox) return null;
   const values = bbox.split(',').map(Number);
-  if (values.length !== 4 || values.some(Number.isNaN)) return null;
+  if (values.length !== 4 || values.some((value) => !Number.isFinite(value))) {
+    const error = new Error('bbox must contain west,south,east,north coordinates.');
+    error.status = 400;
+    throw error;
+  }
   const [west, south, east, north] = values;
+  if (west < -180 || east > 180 || south < -90 || north > 90 || west >= east || south >= north) {
+    const error = new Error('bbox coordinates are outside valid geographic bounds.');
+    error.status = 400;
+    throw error;
+  }
   return { west, south, east, north };
 }
 
@@ -70,10 +79,12 @@ export async function createIssue(req, res, next) {
     const longitude = Number(lng);
 
     if (!req.file) return res.status(400).json({ message: 'Photo is required.' });
-    if (!title || title.length > 100) return res.status(400).json({ message: 'Title is required and must be 100 characters or fewer.' });
-    if (!description || description.length > 500) return res.status(400).json({ message: 'Description is required and must be 500 characters or fewer.' });
+    if (typeof title !== 'string' || !title.trim() || title.trim().length > 100) return res.status(400).json({ message: 'Title is required and must be 100 characters or fewer.' });
+    if (typeof description !== 'string' || !description.trim() || description.trim().length > 500) return res.status(400).json({ message: 'Description is required and must be 500 characters or fewer.' });
     if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Invalid category.' });
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return res.status(400).json({ message: 'Valid lat/lng are required.' });
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      return res.status(400).json({ message: 'Latitude and longitude must be within valid geographic bounds.' });
+    }
 
     const uploadResult = await cloudinary.uploader.upload(
       `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`,
@@ -85,8 +96,8 @@ export async function createIssue(req, res, next) {
     );
 
     const issue = await Issue.create({
-      title,
-      description,
+      title: title.trim(),
+      description: description.trim(),
       category,
       address,
       photoUrl: uploadResult.secure_url,
